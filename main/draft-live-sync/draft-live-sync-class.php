@@ -203,10 +203,24 @@ if ( ! class_exists( 'DraftLiveSync' ) ) {
                 $content = ob_get_clean();
                 $meta_box_object = array( 'args' => array ( 'api_path' => $permalink));
                 $custom_metabox = $this->publish_status_meta_box_callback(null, $meta_box_object, false, true);
-                $content = str_replace('<div id="submitdiv" class="postbox " >', $custom_metabox . '<div id="submitdiv" class="postbox replace-done">', $content);
+                $content = $this->insert_publish_status_box($content, $custom_metabox);
                 echo $content;
             }, 20);
 
+        }
+
+        // Puts the publish status box above the submitdiv box of an ACF options or post settings page.
+        // Matches the submitdiv opening tag with any classes and attributes (WordPress 7 added
+        // role="region" and aria-label="..." to the postbox markup, which broke the old exact match).
+        private function insert_publish_status_box($content, $custom_metabox) {
+            return preg_replace_callback(
+                '/<div id="submitdiv" class="postbox([^"]*)"([^>]*)>/',
+                function ($matches) use ($custom_metabox) {
+                    return $custom_metabox . '<div id="submitdiv" class="postbox replace-done' . rtrim($matches[1]) . '"' . $matches[2] . '>';
+                },
+                $content,
+                1
+            );
         }
 
         // Adds an ACF post settings screen/page so it can be handled by content cerberus
@@ -235,7 +249,7 @@ if ( ! class_exists( 'DraftLiveSync' ) ) {
                 $content = ob_get_clean();
                 $meta_box_object = array( 'args' => array ( 'api_path' => $permalink));
                 $custom_metabox = $this->publish_status_meta_box_callback(null, $meta_box_object, false, true);
-                $content = str_replace('<div id="submitdiv" class="postbox " >', $custom_metabox . '<div id="submitdiv" class="postbox replace-done">', $content);
+                $content = $this->insert_publish_status_box($content, $custom_metabox);
                 echo $content;
             }, 20);
 
